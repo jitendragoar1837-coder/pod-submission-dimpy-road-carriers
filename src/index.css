@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-navy-950: #00163d;
+  --color-navy-900: #002057;
+  --color-navy-800: #062f75;
+  --color-navy-700: #0b3f96;
+  --color-brand-orange: #ff7a00;
+  --color-brand-orange-dark: #eb6300;
+  --color-brand-red: #d91e18;
+  --color-canvas: #eef3fa;
+  --color-ink: #0b1f3a;
+  --color-muted: #526581;
+}
+
+:root {
+  color-scheme: light;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
+  }
+
+  button,
+  a {
+    cursor: pointer;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #0b65e8;
+    outline-offset: 2px;
+  }
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+.card-surface {
+  background-color: #ffffff;
+  border: 1px solid #e2e9f3;
+  box-shadow: 0 2px 10px rgba(0, 32, 87, 0.045);
+}
+
+.card-surface-hover {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-surface-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(0, 32, 87, 0.085);
+  border-color: #c8d6ea;
+}
+
+.kpi-card {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 32, 87, 0.16);
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi-card,
+  .card-surface-hover {
+    transition: none;
+  }
+  .kpi-card:hover,
+  .card-surface-hover:hover {
+    transform: none;
+  }
+}

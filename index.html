@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>DMP POD – Dimpy Road Carrier</title>
+    <meta name="description" content="Transport Management and POD Tracking Progressive Web App for Dimpy Road Carrier." />
+    <meta property="og:title" content="DMP POD – Dimpy Road Carrier" />
+    <meta property="og:description" content="Transport Management and POD Tracking Progressive Web App for Dimpy Road Carrier." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#002057" />
+    <meta name="color-scheme" content="light" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="DMP POD" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700;1,800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[#EEF3FA] text-[#0B1F3A] antialiased selection:bg-[#FF7A00]/20 selection:text-[#002057]">
+    <div id="root">
+      <!-- Standalone PWA Boot Launch Screen (replaced immediately when React mounts) -->
+      <div
+        style="
+          min-height: 100vh;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          background: linear-gradient(180deg, #022663 0%, #001B4A 60%, #001233 100%);
+          color: #ffffff;
+          font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+          padding: 24px;
+          text-align: center;
+        "
+      >
+        <div
+          style="
+            width: 92px;
+            height: 92px;
+            border-radius: 24px;
+            background: #ffffff;
+            padding: 8px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          "
+        >
+          <img
+            src="/dmp-pod-logo.png"
+            alt="DMP POD"
+            style="width: 100%; height: 100%; object-fit: contain;"
+          />
+        </div>
+        <h1 style="margin: 18px 0 4px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em;">
+          DMP <span style="color: #FF7A00;">POD</span>
+        </h1>
+        <p style="margin: 0; font-size: 13px; color: rgba(255, 255, 255, 0.8); font-weight: 600;">
+          Dimpy Road Carrier
+        </p>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

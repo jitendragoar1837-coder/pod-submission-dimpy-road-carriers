@@ -1,0 +1,143 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Admin or Transport Owner profile and access status.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 180 },
+        "role": { "type": "string", "enum": ["admin", "owner"] },
+        "status": { "type": "string", "enum": ["active", "pending", "suspended"] },
+        "companyName": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "ownerCode": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "role", "status", "createdAt", "updatedAt"]
+    },
+    "TripRecord": {
+      "title": "TripRecord",
+      "description": "Consignment / trip record strictly owned by a Transport Owner UID, including physical POD receipt confirmation state.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "minLength": 1, "maxLength": 128 },
+        "lrNumber": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "vehicleNumber": { "type": "string", "maxLength": 32 },
+        "routeFrom": { "type": "string", "maxLength": 120 },
+        "routeTo": { "type": "string", "maxLength": 120 },
+        "freightAmount": { "type": "number" },
+        "commissionAmount": { "type": "number" },
+        "loadingExpenses": { "type": "number" },
+        "tdsAmount": { "type": "number" },
+        "advancePaid": { "type": "number" },
+        "balanceAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["In Transit", "Unloaded", "Completed"] },
+        "podStatus": { "type": "string", "enum": ["Pending", "Overdue 10+", "In Courier", "Received"] },
+        "adminConfirmedPhysicalPod": { "type": "boolean" },
+        "unloadedAt": { "type": "string", "format": "date-time" },
+        "adminConfirmedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "lrNumber", "status", "podStatus", "adminConfirmedPhysicalPod", "createdAt", "updatedAt"]
+    },
+    "PodRecord": {
+      "title": "PodRecord",
+      "description": "Proof of Delivery metadata and verification record for a trip.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "minLength": 1, "maxLength": 128 },
+        "tripId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "minLength": 1, "maxLength": 128 },
+        "frontUrl": { "type": "string", "pattern": "^https://[^\\s/]+\\.[^\\s/]+(/.*)?$", "minLength": 10, "maxLength": 1024 },
+        "backUrl": { "type": "string", "pattern": "^https://[^\\s/]+\\.[^\\s/]+(/.*)?$", "minLength": 10, "maxLength": 1024 },
+        "status": { "type": "string", "enum": ["Pending", "Submitted", "Confirmed"] },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "confirmedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "tripId", "status", "createdAt", "updatedAt"]
+    },
+    "CourierRecord": {
+      "title": "CourierRecord",
+      "description": "Physical POD courier docket metadata scoped to a Transport Owner UID and optionally linked to a tripId.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "minLength": 1, "maxLength": 128 },
+        "tripId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "minLength": 1, "maxLength": 128 },
+        "docketNumber": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "courierName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "lrNumbers": { "type": "array", "description": "Bounded list (1-50) of LR numbers included in the docket." },
+        "destinationBranch": { "type": "string", "maxLength": 120 },
+        "slipUrl": { "type": "string", "pattern": "^https://[^\\s/]+\\.[^\\s/]+(/.*)?$", "minLength": 10, "maxLength": 1024 },
+        "status": { "type": "string", "enum": ["Dispatched", "In Transit", "Delivered"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "docketNumber", "courierName", "status", "createdAt", "updatedAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Advance, Final Balance, or Detention UTR settlement record linked to a tripId. Final Balance requires trip podStatus == 'Received' and adminConfirmedPhysicalPod == true.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "minLength": 1, "maxLength": 128 },
+        "tripId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "minLength": 1, "maxLength": 128 },
+        "lrNumber": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "amount": { "type": "number" },
+        "utrNumber": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "type": { "type": "string", "enum": ["Advance", "Final Balance", "Detention"] },
+        "mode": { "type": "string", "enum": ["NEFT", "RTGS", "IMPS"] },
+        "status": { "type": "string", "enum": ["Processing", "Verified"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "tripId", "lrNumber", "amount", "utrNumber", "type", "status", "createdAt", "updatedAt"]
+    },
+    "LedgerRecord": {
+      "title": "LedgerRecord",
+      "description": "Ledger statement entry strictly isolated to a Transport Owner UID and optionally linked to tripId/paymentId.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "minLength": 1, "maxLength": 128 },
+        "tripId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "minLength": 1, "maxLength": 128 },
+        "paymentId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "minLength": 1, "maxLength": 128 },
+        "reference": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "particulars": { "type": "string", "maxLength": 240 },
+        "debit": { "type": "number" },
+        "credit": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "reference", "debit", "credit", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Stores Admin and Transport Owner profiles with role and approval status."
+    },
+    "/trips/{tripId}": {
+      "schema": { "$ref": "#/entities/TripRecord" },
+      "description": "Trip / consignment documents scoped by ownerUid with physical POD confirmation state."
+    },
+    "/pods/{podId}": {
+      "schema": { "$ref": "#/entities/PodRecord" },
+      "description": "Proof of Delivery metadata documents scoped by ownerUid and linked to tripId."
+    },
+    "/couriers/{courierId}": {
+      "schema": { "$ref": "#/entities/CourierRecord" },
+      "description": "Courier docket dispatch records scoped by ownerUid and optionally linked to tripId."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Payment and UTR settlement records scoped by ownerUid and linked to tripId. Final Balance is blocked until physical POD confirmation."
+    },
+    "/ledger/{ledgerId}": {
+      "schema": { "$ref": "#/entities/LedgerRecord" },
+      "description": "Owner ledger entries scoped by ownerUid and optionally linked to tripId/paymentId."
+    }
+  }
+}

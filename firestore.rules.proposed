@@ -1,0 +1,594 @@
+rules_version = '2';
+
+// DMP POD - Dimpy Road Carrier
+// PROPOSED Firestore Security Rules Extension (DO NOT AUTO-PUBLISH!)
+// Includes 100% of existing hardened baseline rules from /firestore.rules
+// PLUS strict rules for:
+//   1. /notifications/{notificationId} (server-created history; owner/Admin mark-read only)
+//   2. /users/{userId}/fcmTokens/{tokenId} (strictly user-specific multi-device push tokens)
+//   3. /podReminderDispatches/{dispatchId} (server-only idempotency ledger; all client access denied)
+//
+// Review carefully, run tests/firestore-rules.test.ts against the Emulator Suite,
+// and publish MANUALLY in Firebase Console only after approval.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+             id.size() >= 1 &&
+             id.size() <= 128 &&
+             id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.uid == 'sSNbLwhXqNfFF9Gcqhx1RG9CLlE2';
+    }
+
+    function hasUserDoc(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function getUserDoc(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function isActiveOwner() {
+      return isSignedIn() &&
+             !isAdmin() &&
+             hasUserDoc(request.auth.uid) &&
+             getUserDoc(request.auth.uid).role == 'owner' &&
+             getUserDoc(request.auth.uid).status == 'active';
+    }
+
+    function isExistingOwnerUid(uid) {
+      return isValidId(uid) &&
+             uid != 'sSNbLwhXqNfFF9Gcqhx1RG9CLlE2' &&
+             hasUserDoc(uid) &&
+             getUserDoc(uid).role == 'owner' &&
+             getUserDoc(uid).status == 'active';
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalBoundedString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalNonNegativeNumber(data, field, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= 0 && data[field] <= maxVal);
+    }
+
+    function isOptionalTimestamp(data, field) {
+      return !(field in data) || (data[field] is timestamp);
+    }
+
+    function isValidHttpsUrl(val) {
+      return val is string &&
+             val.size() >= 10 &&
+             val.size() <= 1024 &&
+             val.matches('^https://[^\\s/]+\\.[^\\s/]+(/.*)?$');
+    }
+
+    function isOptionalHttpsUrl(data, field) {
+      return !(field in data) || isValidHttpsUrl(data[field]);
+    }
+
+    function hasBothPodSides(data) {
+      return ('frontUrl' in data) &&
+             ('backUrl' in data) &&
+             isValidHttpsUrl(data.frontUrl) &&
+             isValidHttpsUrl(data.backUrl);
+    }
+
+    function isValidOptionalStringList(data, field, maxItems, maxItemLen) {
+      return !(field in data) ||
+             (data[field] is list &&
+              data[field].size() >= 1 &&
+              data[field].size() <= maxItems &&
+              data[field][0] is string &&
+              data[field][0].size() >= 1 &&
+              data[field][0].size() <= maxItemLen);
+    }
+
+    function tripExists(tripId) {
+      return exists(/databases/$(database)/documents/trips/$(tripId));
+    }
+
+    function getTrip(tripId) {
+      return get(/databases/$(database)/documents/trips/$(tripId)).data;
+    }
+
+    function tripBelongsToOwner(tripId, ownerUid) {
+      return tripExists(tripId) && getTrip(tripId).ownerUid == ownerUid;
+    }
+
+    function tripMatchesPayment(tripId, ownerUid, lrNumber) {
+      return tripExists(tripId) &&
+             getTrip(tripId).ownerUid == ownerUid &&
+             getTrip(tripId).lrNumber == lrNumber;
+    }
+
+    function isTripPodPhysicallyConfirmed(tripId) {
+      return tripExists(tripId) &&
+             getTrip(tripId).podStatus == 'Received' &&
+             getTrip(tripId).adminConfirmedPhysicalPod == true &&
+             ('adminConfirmedAt' in getTrip(tripId)) &&
+             getTrip(tripId).adminConfirmedAt is timestamp;
+    }
+
+    function paymentMatchesLedger(paymentId, ownerUid, data) {
+      return exists(/databases/$(database)/documents/payments/$(paymentId)) &&
+             get(/databases/$(database)/documents/payments/$(paymentId)).data.ownerUid == ownerUid &&
+             (!('tripId' in data) ||
+              get(/databases/$(database)/documents/payments/$(paymentId)).data.tripId == data.tripId);
+    }
+
+    function isValidInitialAdminProfile(data) {
+      return data.keys().hasAll(['name', 'email', 'role', 'status', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['name', 'email', 'role', 'status', 'createdAt', 'updatedAt']) &&
+             data.name == 'Jitendra' &&
+             data.email == 'dimpyroadcarriers@gmail.com' &&
+             data.role == 'admin' &&
+             data.status == 'active' &&
+             data.createdAt == request.time &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidPendingOwnerProfile(data) {
+      return data.keys().hasAll(['name', 'email', 'role', 'status', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['name', 'email', 'role', 'status', 'companyName', 'phone', 'createdAt', 'updatedAt']) &&
+             isBoundedString(data.name, 1, 120) &&
+             isBoundedString(data.email, 3, 180) &&
+             request.auth.token.email is string &&
+             data.email.lower() == request.auth.token.email.lower() &&
+             data.role == 'owner' &&
+             data.status == 'pending' &&
+             isOptionalBoundedString(data, 'companyName', 160) &&
+             isOptionalBoundedString(data, 'phone', 24) &&
+             data.createdAt == request.time &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['name', 'email', 'role', 'status', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['name', 'email', 'role', 'status', 'companyName', 'phone', 'ownerCode', 'createdAt', 'updatedAt']) &&
+             isBoundedString(data.name, 1, 120) &&
+             isBoundedString(data.email, 3, 180) &&
+             data.role in ['admin', 'owner'] &&
+             data.status in ['active', 'pending', 'suspended'] &&
+             isOptionalBoundedString(data, 'companyName', 160) &&
+             isOptionalBoundedString(data, 'phone', 24) &&
+             isOptionalBoundedString(data, 'ownerCode', 40) &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidTrip(data) {
+      return data.keys().hasAll(['ownerUid', 'lrNumber', 'status', 'podStatus', 'adminConfirmedPhysicalPod', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['ownerUid', 'lrNumber', 'vehicleNumber', 'routeFrom', 'routeTo', 'freightAmount', 'advancePaid', 'balanceAmount', 'status', 'podStatus', 'adminConfirmedPhysicalPod', 'unloadedAt', 'adminConfirmedAt', 'createdAt', 'updatedAt']) &&
+             isValidId(data.ownerUid) &&
+             isBoundedString(data.lrNumber, 1, 64) &&
+             isOptionalBoundedString(data, 'vehicleNumber', 32) &&
+             isOptionalBoundedString(data, 'routeFrom', 120) &&
+             isOptionalBoundedString(data, 'routeTo', 120) &&
+             isOptionalNonNegativeNumber(data, 'freightAmount', 100000000) &&
+             isOptionalNonNegativeNumber(data, 'advancePaid', 100000000) &&
+             isOptionalNonNegativeNumber(data, 'balanceAmount', 100000000) &&
+             data.status in ['In Transit', 'Unloaded', 'Completed'] &&
+             data.podStatus in ['Pending', 'Overdue 10+', 'In Courier', 'Received'] &&
+             data.adminConfirmedPhysicalPod is bool &&
+             isOptionalTimestamp(data, 'unloadedAt') &&
+             isOptionalTimestamp(data, 'adminConfirmedAt') &&
+             ((data.podStatus == 'Received') == (data.adminConfirmedPhysicalPod == true)) &&
+             ((data.adminConfirmedPhysicalPod == true && ('adminConfirmedAt' in data)) ||
+              (data.adminConfirmedPhysicalPod == false && !('adminConfirmedAt' in data))) &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidPod(data) {
+      return data.keys().hasAll(['ownerUid', 'tripId', 'status', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['ownerUid', 'tripId', 'frontUrl', 'backUrl', 'status', 'submittedAt', 'confirmedAt', 'createdAt', 'updatedAt']) &&
+             isValidId(data.ownerUid) &&
+             isValidId(data.tripId) &&
+             isOptionalHttpsUrl(data, 'frontUrl') &&
+             isOptionalHttpsUrl(data, 'backUrl') &&
+             data.status in ['Pending', 'Submitted', 'Confirmed'] &&
+             (data.status != 'Submitted' || hasBothPodSides(data)) &&
+             isOptionalTimestamp(data, 'submittedAt') &&
+             isOptionalTimestamp(data, 'confirmedAt') &&
+             ((data.status == 'Confirmed' && ('confirmedAt' in data)) ||
+              (data.status != 'Confirmed' && !('confirmedAt' in data))) &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidCourier(data) {
+      return data.keys().hasAll(['ownerUid', 'docketNumber', 'courierName', 'status', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['ownerUid', 'tripId', 'docketNumber', 'courierName', 'lrNumbers', 'destinationBranch', 'slipUrl', 'status', 'createdAt', 'updatedAt']) &&
+             isValidId(data.ownerUid) &&
+             (!('tripId' in data) || isValidId(data.tripId)) &&
+             isBoundedString(data.docketNumber, 1, 80) &&
+             isBoundedString(data.courierName, 1, 120) &&
+             isValidOptionalStringList(data, 'lrNumbers', 50, 64) &&
+             isOptionalBoundedString(data, 'destinationBranch', 120) &&
+             isOptionalHttpsUrl(data, 'slipUrl') &&
+             data.status in ['Dispatched', 'In Transit', 'Delivered'] &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll(['ownerUid', 'tripId', 'lrNumber', 'amount', 'utrNumber', 'type', 'status', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['ownerUid', 'tripId', 'lrNumber', 'amount', 'utrNumber', 'type', 'mode', 'status', 'createdAt', 'updatedAt']) &&
+             isValidId(data.ownerUid) &&
+             isValidId(data.tripId) &&
+             isBoundedString(data.lrNumber, 1, 64) &&
+             data.amount is number && data.amount > 0 && data.amount <= 100000000 &&
+             isBoundedString(data.utrNumber, 1, 64) &&
+             data.type in ['Advance', 'Final Balance', 'Detention'] &&
+             (!('mode' in data) || data.mode in ['NEFT', 'RTGS', 'IMPS']) &&
+             data.status in ['Processing', 'Verified'] &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidLedger(data) {
+      return data.keys().hasAll(['ownerUid', 'reference', 'debit', 'credit', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['ownerUid', 'tripId', 'paymentId', 'reference', 'particulars', 'debit', 'credit', 'createdAt', 'updatedAt']) &&
+             isValidId(data.ownerUid) &&
+             (!('tripId' in data) || isValidId(data.tripId)) &&
+             (!('paymentId' in data) || isValidId(data.paymentId)) &&
+             isBoundedString(data.reference, 1, 80) &&
+             isOptionalBoundedString(data, 'particulars', 240) &&
+             data.debit is number && data.debit >= 0 && data.debit <= 100000000 &&
+             data.credit is number && data.credit >= 0 && data.credit <= 100000000 &&
+             (data.debit > 0 || data.credit > 0) &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidFcmTokenDoc(data, ownerUid) {
+      return data.keys().hasAll(['token', 'ownerUid', 'platform', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['token', 'ownerUid', 'platform', 'userAgent', 'standalone', 'createdAt', 'updatedAt']) &&
+             isBoundedString(data.token, 20, 4096) &&
+             data.ownerUid == ownerUid &&
+             data.platform in ['android-web', 'ios-pwa', 'desktop-web', 'web'] &&
+             isOptionalBoundedString(data, 'userAgent', 240) &&
+             (!('standalone' in data) || data.standalone is bool) &&
+             data.updatedAt == request.time;
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) && (
+        (isAdmin() && userId == 'sSNbLwhXqNfFF9Gcqhx1RG9CLlE2' && isValidInitialAdminProfile(incoming())) ||
+        (isSignedIn() && request.auth.uid == userId && !isAdmin() && isValidPendingOwnerProfile(incoming()))
+      );
+
+      allow update: if isValidId(userId) &&
+        isSignedIn() &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().email == existing().email && (
+          (
+            isAdmin() &&
+            userId != 'sSNbLwhXqNfFF9Gcqhx1RG9CLlE2' &&
+            incoming().role == 'owner' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'ownerCode', 'name', 'companyName', 'phone', 'updatedAt'])
+          ) ||
+          (
+            isAdmin() &&
+            userId == 'sSNbLwhXqNfFF9Gcqhx1RG9CLlE2' &&
+            incoming().role == 'admin' &&
+            incoming().status == 'active' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'updatedAt'])
+          ) ||
+          (
+            request.auth.uid == userId &&
+            !isAdmin() &&
+            existing().role == 'owner' &&
+            existing().status == 'active' &&
+            incoming().role == existing().role &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'companyName', 'phone', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+
+      // ---------------------------------------------------------
+      // NEW: User-Specific FCM Push Tokens (multi-device support)
+      // Strictly isolated to owning active user or Admin self-device.
+      // ---------------------------------------------------------
+      match /fcmTokens/{tokenId} {
+        allow get, list: if isValidId(userId) && isValidId(tokenId) &&
+          isSignedIn() && request.auth.uid == userId && (isAdmin() || isActiveOwner());
+        allow create: if isValidId(userId) && isValidId(tokenId) &&
+          isSignedIn() && request.auth.uid == userId && (isAdmin() || isActiveOwner()) &&
+          isValidFcmTokenDoc(incoming(), userId) &&
+          incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(tokenId) &&
+          isSignedIn() && request.auth.uid == userId && (isAdmin() || isActiveOwner()) &&
+          isValidFcmTokenDoc(incoming(), userId) &&
+          incoming().createdAt == existing().createdAt;
+        allow delete: if isValidId(userId) && isValidId(tokenId) &&
+          isSignedIn() && request.auth.uid == userId;
+      }
+    }
+
+    // Trips Collection
+    match /trips/{tripId} {
+      allow get: if isValidId(tripId) && (
+        isAdmin() || (isActiveOwner() && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isActiveOwner() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isValidId(tripId) &&
+        isAdmin() &&
+        isValidTrip(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().podStatus != 'Received' &&
+        incoming().adminConfirmedPhysicalPod == false &&
+        isExistingOwnerUid(incoming().ownerUid);
+
+      allow update: if isValidId(tripId) &&
+        isSignedIn() &&
+        isValidTrip(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().lrNumber == existing().lrNumber &&
+        incoming().createdAt == existing().createdAt && (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'vehicleNumber', 'routeFrom', 'routeTo',
+              'freightAmount', 'advancePaid', 'balanceAmount',
+              'status', 'podStatus', 'adminConfirmedPhysicalPod',
+              'unloadedAt', 'adminConfirmedAt', 'updatedAt'
+            ]) &&
+            (
+              (
+                existing().adminConfirmedPhysicalPod == true &&
+                incoming().adminConfirmedPhysicalPod == true &&
+                incoming().podStatus == 'Received' &&
+                ('adminConfirmedAt' in existing()) &&
+                incoming().adminConfirmedAt == existing().adminConfirmedAt
+              ) ||
+              (
+                existing().adminConfirmedPhysicalPod == false &&
+                existing().podStatus != 'Received' &&
+                (
+                  incoming().adminConfirmedPhysicalPod == false ||
+                  (
+                    incoming().adminConfirmedPhysicalPod == true &&
+                    incoming().podStatus == 'Received' &&
+                    incoming().adminConfirmedAt == request.time
+                  )
+                )
+              )
+            )
+          ) ||
+          (
+            isActiveOwner() &&
+            existing().ownerUid == request.auth.uid &&
+            existing().status == 'In Transit' &&
+            existing().adminConfirmedPhysicalPod == false &&
+            incoming().status == 'Unloaded' &&
+            incoming().unloadedAt == request.time &&
+            incoming().podStatus == existing().podStatus &&
+            incoming().adminConfirmedPhysicalPod == existing().adminConfirmedPhysicalPod &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'unloadedAt', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // PODs Collection
+    match /pods/{podId} {
+      allow get: if isValidId(podId) && (
+        isAdmin() || (isActiveOwner() && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isActiveOwner() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isValidId(podId) &&
+        isSignedIn() &&
+        isValidPod(incoming()) &&
+        incoming().createdAt == request.time &&
+        tripBelongsToOwner(incoming().tripId, incoming().ownerUid) && (
+          (isAdmin() && (incoming().status != 'Confirmed' || incoming().confirmedAt == request.time)) ||
+          (
+            isActiveOwner() &&
+            incoming().ownerUid == request.auth.uid &&
+            incoming().status == 'Submitted' &&
+            incoming().submittedAt == request.time &&
+            getTrip(incoming().tripId).status in ['Unloaded', 'Completed'] &&
+            getTrip(incoming().tripId).adminConfirmedPhysicalPod == false
+          )
+        );
+
+      allow update: if isValidId(podId) &&
+        isSignedIn() &&
+        isValidPod(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().tripId == existing().tripId &&
+        incoming().createdAt == existing().createdAt && (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['frontUrl', 'backUrl', 'status', 'submittedAt', 'confirmedAt', 'updatedAt']) &&
+            (
+              (
+                existing().status == 'Confirmed' &&
+                incoming().status == 'Confirmed' &&
+                ('confirmedAt' in existing()) &&
+                incoming().confirmedAt == existing().confirmedAt
+              ) ||
+              (
+                existing().status != 'Confirmed' &&
+                (incoming().status != 'Confirmed' || incoming().confirmedAt == request.time)
+              )
+            )
+          ) ||
+          (
+            isActiveOwner() &&
+            existing().ownerUid == request.auth.uid &&
+            existing().status != 'Confirmed' &&
+            incoming().status == 'Submitted' &&
+            incoming().submittedAt == request.time &&
+            tripBelongsToOwner(incoming().tripId, request.auth.uid) &&
+            getTrip(incoming().tripId).status in ['Unloaded', 'Completed'] &&
+            getTrip(incoming().tripId).adminConfirmedPhysicalPod == false &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['frontUrl', 'backUrl', 'status', 'submittedAt', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // Couriers / Dockets Collection
+    match /couriers/{courierId} {
+      allow get: if isValidId(courierId) && (
+        isAdmin() || (isActiveOwner() && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isActiveOwner() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isValidId(courierId) &&
+        isSignedIn() &&
+        isValidCourier(incoming()) &&
+        incoming().createdAt == request.time &&
+        (!('tripId' in incoming()) || tripBelongsToOwner(incoming().tripId, incoming().ownerUid)) && (
+          (isAdmin() && isExistingOwnerUid(incoming().ownerUid)) ||
+          (isActiveOwner() && incoming().ownerUid == request.auth.uid && incoming().status == 'Dispatched')
+        );
+
+      allow update: if isValidId(courierId) &&
+        isAdmin() &&
+        isValidCourier(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        (!('tripId' in existing()) || (('tripId' in incoming()) && incoming().tripId == existing().tripId)) &&
+        (!('tripId' in incoming()) || tripBelongsToOwner(incoming().tripId, incoming().ownerUid)) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'tripId', 'docketNumber', 'courierName', 'lrNumbers',
+          'destinationBranch', 'slipUrl', 'status', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // Payments & UTR Collection
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && (
+        isAdmin() || (isActiveOwner() && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isActiveOwner() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isValidId(paymentId) &&
+        isAdmin() &&
+        isValidPayment(incoming()) &&
+        incoming().createdAt == request.time &&
+        isExistingOwnerUid(incoming().ownerUid) &&
+        tripMatchesPayment(incoming().tripId, incoming().ownerUid, incoming().lrNumber) &&
+        (incoming().type != 'Final Balance' || isTripPodPhysicallyConfirmed(incoming().tripId));
+
+      allow update: if isValidId(paymentId) &&
+        isAdmin() &&
+        isValidPayment(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().tripId == existing().tripId &&
+        incoming().lrNumber == existing().lrNumber &&
+        incoming().type == existing().type &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['amount', 'utrNumber', 'mode', 'status', 'updatedAt']) &&
+        tripMatchesPayment(incoming().tripId, incoming().ownerUid, incoming().lrNumber) &&
+        ((incoming().type != 'Final Balance' && existing().type != 'Final Balance') ||
+          isTripPodPhysicallyConfirmed(incoming().tripId));
+
+      allow delete: if false;
+    }
+
+    // Ledger Collection
+    match /ledger/{ledgerId} {
+      allow get: if isValidId(ledgerId) && (
+        isAdmin() || (isActiveOwner() && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isActiveOwner() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isValidId(ledgerId) &&
+        isAdmin() &&
+        isValidLedger(incoming()) &&
+        incoming().createdAt == request.time &&
+        isExistingOwnerUid(incoming().ownerUid) &&
+        (!('tripId' in incoming()) || tripBelongsToOwner(incoming().tripId, incoming().ownerUid)) &&
+        (!('paymentId' in incoming()) || paymentMatchesLedger(incoming().paymentId, incoming().ownerUid, incoming()));
+
+      allow update: if isValidId(ledgerId) &&
+        isAdmin() &&
+        isValidLedger(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        (!('tripId' in existing()) || (('tripId' in incoming()) && incoming().tripId == existing().tripId)) &&
+        (!('paymentId' in existing()) || (('paymentId' in incoming()) && incoming().paymentId == existing().paymentId)) &&
+        (!('tripId' in incoming()) || tripBelongsToOwner(incoming().tripId, incoming().ownerUid)) &&
+        (!('paymentId' in incoming()) || paymentMatchesLedger(incoming().paymentId, incoming().ownerUid, incoming())) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'tripId', 'paymentId', 'reference', 'particulars', 'debit', 'credit', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // NEW: Persistent Notifications Collection
+    // Written ONLY server-side by Firebase Admin SDK (Cloud Functions).
+    // Clients can read ONLY their own notifications and ONLY mark read=true.
+    // ---------------------------------------------------------
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isSignedIn() && (
+        (isAdmin() && existing().recipientRole == 'admin') ||
+        (isActiveOwner() && existing().recipientUid == request.auth.uid)
+      );
+      allow list: if isSignedIn() && (
+        (isAdmin() && resource.data.recipientRole == 'admin') ||
+        (isActiveOwner() && resource.data.recipientUid == request.auth.uid)
+      );
+
+      // Clients (including Owners and Admin browser) CANNOT forge notifications.
+      allow create, delete: if false;
+
+      allow update: if isValidId(notificationId) &&
+        isSignedIn() &&
+        (
+          (isAdmin() && existing().recipientRole == 'admin') ||
+          (isActiveOwner() && existing().recipientUid == request.auth.uid)
+        ) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['read', 'readAt']) &&
+        incoming().read == true &&
+        incoming().readAt == request.time;
+    }
+
+    // ---------------------------------------------------------
+    // NEW: Idempotent Reminder Dispatch Ledger (Server-Side Only)
+    // ---------------------------------------------------------
+    match /podReminderDispatches/{dispatchId} {
+      allow read, write: if false;
+    }
+  }
+}
