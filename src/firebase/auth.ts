@@ -1,6 +1,7 @@
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
   signOut,
   onAuthStateChanged,
   type User,
@@ -61,6 +62,14 @@ export async function registerPendingOwner(
   });
 
   return { user: credential.user, profile };
+}
+
+/**
+ * Sends a Firebase password recovery email to the specified account.
+ */
+export async function resetPasswordByEmail(email: string): Promise<void> {
+  await authPersistenceReady;
+  await sendPasswordResetEmail(auth, email.trim());
 }
 
 export async function signOutUser(): Promise<void> {
