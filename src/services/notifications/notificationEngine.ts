@@ -145,7 +145,7 @@ export function computeAdminNotifications(params: {
       items.push({
         id,
         title: `New Registration: ${u.companyName || u.name}`,
-        description: `${u.email} is awaiting Admin approval before accessing DMP POD.`,
+        description: `${u.email} is awaiting Admin approval before accessing DRC POD.`,
         timeLabel: ts ? formatDateShort(u.createdAt) : 'Pending approval',
         sortTime: ts || Date.now(),
         severity: 'warning',

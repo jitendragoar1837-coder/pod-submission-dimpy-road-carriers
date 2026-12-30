@@ -1,7 +1,7 @@
 {
   "name": "dmp-pod-functions",
   "private": true,
-  "description": "DMP POD (Dimpy Road Carrier) Cloud Functions v2 backend for scheduled daily POD reminders and FCM Web Push notifications.",
+  "description": "DRC POD (Dimpy Road Carrier Hyderabad) Cloud Functions v2 backend for scheduled daily POD reminders and FCM Web Push notifications.",
   "engines": {
     "node": "22"
   },

@@ -25,10 +25,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'DMP POD',
-          short_name: 'DMP POD',
+          name: 'DRC POD',
+          short_name: 'DRC POD',
           description:
-            'Transport Management and POD Tracking Progressive Web App for Dimpy Road Carrier.',
+            'Transport Management and POD Tracking Progressive Web App for Dimpy Road Carrier Hyderabad.',
           lang: 'en-IN',
           categories: ['business', 'productivity', 'logistics'],
           theme_color: '#002057',

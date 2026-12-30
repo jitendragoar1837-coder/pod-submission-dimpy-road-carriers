@@ -1415,7 +1415,7 @@ export async function listUserNotifications(
 
         return {
           id: d.id,
-          title: typeof data.title === 'string' ? data.title : 'DMP POD Alert',
+          title: typeof data.title === 'string' ? data.title : 'DRC POD Alert',
           description: typeof data.body === 'string' ? data.body : '',
           timeLabel: sortTime ? formatDateTime(createdTs) : 'Recent',
           sortTime,

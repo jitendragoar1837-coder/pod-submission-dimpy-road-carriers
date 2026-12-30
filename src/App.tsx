@@ -293,7 +293,7 @@ export function App() {
   useEffect(() => {
     if (!profile || profile.status !== 'active') return;
     return subscribeForegroundFcmMessages((payload) => {
-      const title = payload.notification?.title || payload.data?.title || 'DMP POD Alert';
+      const title = payload.notification?.title || payload.data?.title || 'DRC POD Alert';
       const body = payload.notification?.body || payload.data?.body || '';
       showToast(body ? `${title}: ${body}` : title, payload.data?.severity === 'alert' ? 'warning' : 'info');
       void loadLiveData();
@@ -535,12 +535,12 @@ export function App() {
       <div className="min-h-screen bg-[#EEF3FA] flex flex-col items-center justify-center gap-3 p-6">
         <img
           src="/dmp-pod-logo.png"
-          alt="DMP POD"
+          alt="DRC POD"
           className="w-16 h-16 rounded-2xl object-contain shadow-md bg-white p-1.5"
         />
         <div className="flex items-center gap-2 text-sm font-bold text-[#002057]">
           <Loader2 className="w-4 h-4 animate-spin text-[#FF7A00]" />
-          Loading DMP POD…
+          Loading DRC POD…
         </div>
       </div>
     );
@@ -1043,7 +1043,7 @@ export function App() {
               </div>
             </div>
             <p className="text-[13px] text-[#334663]">
-              Are you sure you want to log out of DMP POD?
+              Are you sure you want to log out of DRC POD?
             </p>
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <button

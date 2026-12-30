@@ -108,24 +108,24 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           <BrandLogo variant="circular" compact className="w-9 h-9 p-0.5 ring-0 shadow-xs" />
           <div className="min-w-0 leading-none">
             <p className="text-[16px] sm:text-[18px] font-extrabold italic tracking-tight whitespace-nowrap">
-              <span className="text-[#002057]">DMP </span>
+              <span className="text-[#002057]">DRC </span>
               <span className="text-[#D91E18]">POD</span>
             </p>
             <p className="text-[10px] font-semibold text-[#526581] whitespace-nowrap truncate mt-0.5 hidden min-[350px]:block">
-              Dimpy Road Carrier
+              Dimpy Road Carrier Hyderabad
             </p>
           </div>
         </div>
 
         {/* Desktop Brand Title */}
         <div className="hidden lg:flex items-center min-w-0">
-          <span className="text-[22px] font-extrabold italic tracking-tight whitespace-nowrap leading-none">
-            <span className="text-[#002057]">DMP </span>
+          <span className="text-[21px] font-extrabold italic tracking-tight whitespace-nowrap leading-none">
+            <span className="text-[#002057]">DRC </span>
             <span className="text-[#D91E18]">POD</span>
           </span>
           <span className="text-[#002057]/50 mx-2 font-bold">–</span>
-          <span className="text-[18.5px] font-bold italic text-[#002057] whitespace-nowrap truncate leading-none">
-            Dimpy Road Carrier
+          <span className="text-[16.5px] font-bold italic text-[#002057] whitespace-nowrap truncate leading-none">
+            Dimpy Road Carrier Hyderabad
           </span>
         </div>
       </div>
@@ -309,7 +309,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             <div className="absolute right-0 mt-2 w-56 bg-white border border-[#DCE5F1] rounded-2xl shadow-xl py-1.5 z-50">
               <div className="px-4 py-2.5 border-b border-[#EDF2F7]">
                 <p className="text-sm font-bold text-[#002057]">{adminName}</p>
-                <p className="text-xs text-[#526581]">Super Admin · Dimpy Road Carrier</p>
+                <p className="text-xs text-[#526581]">Super Admin · Dimpy Road Carrier Hyderabad</p>
               </div>
               <button
                 type="button"

@@ -98,7 +98,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   const handleExportCsv = () => {
     if (tab === 'trips') {
       downloadCsv(
-        'dmp-pod-trip-report.csv',
+        'drc-pod-trip-report.csv',
         ['Date', 'Ref', 'Vehicle', 'Owner', 'From', 'To', 'Freight', 'Advance', 'Balance', 'Trip Status', 'POD Status'],
         trips.map((t) => [
           formatDateShort(t.createdAt),
@@ -116,7 +116,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       );
     } else if (tab === 'pod') {
       downloadCsv(
-        'dmp-pod-status-report.csv',
+        'drc-pod-status-report.csv',
         ['Ref', 'Vehicle', 'Owner', 'Unloaded', 'Pending Days', 'POD Status', 'Physically Confirmed'],
         trips.map((t) => [
           t.lrNumber,
@@ -130,7 +130,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       );
     } else if (tab === 'payments') {
       downloadCsv(
-        'dmp-pod-payment-report.csv',
+        'drc-pod-payment-report.csv',
         ['Date', 'Owner', 'Trip Ref', 'Type', 'Mode', 'UTR', 'Amount', 'Status'],
         payments.map((p) => [
           formatDateShort(p.createdAt),
@@ -145,7 +145,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       );
     } else if (tab === 'owners') {
       downloadCsv(
-        'dmp-pod-owner-report.csv',
+        'drc-pod-owner-report.csv',
         ['Owner', 'Owner ID', 'Email', 'Status', 'Total Trips', 'POD Received', 'POD Pending', '10+ Days', 'Freight', 'Balance'],
         ownerStats.map((o) => [
           o.displayName,
@@ -162,7 +162,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       );
     } else {
       downloadCsv(
-        'dmp-pod-ledger-report.csv',
+        'drc-pod-ledger-report.csv',
         ['Date', 'Owner', 'Reference', 'Particulars', 'Debit', 'Credit'],
         ledger.map((e) => [
           formatDateShort(e.createdAt),

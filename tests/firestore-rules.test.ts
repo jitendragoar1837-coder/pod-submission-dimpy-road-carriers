@@ -237,7 +237,7 @@ afterAll(async () => {
   await testEnv.cleanup();
 });
 
-describe(`DMP POD Firestore Security Rules (${RULES_FILE})`, () => {
+describe(`DRC POD Firestore Security Rules (${RULES_FILE})`, () => {
   it('ADMIN: allows exact Admin UID to read users, approve pending owner, and create trip for active owner', async () => {
     const adminDb = testEnv.authenticatedContext(ADMIN_UID).firestore();
     await assertSucceeds(getDoc(doc(adminDb, 'users', OWNER_A_UID)));

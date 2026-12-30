@@ -79,12 +79,12 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
               <div className="flex items-center gap-3">
                 <img
                   src="/dmp-pod-logo.png"
-                  alt="DMP POD"
+                  alt="DRC POD"
                   className="w-11 h-11 rounded-xl border border-[#DCE5F1] bg-white p-1 object-contain shrink-0"
                 />
                 <div>
                   <h3 id="pwa-guide-title" className="text-lg font-extrabold text-[#002057]">
-                    Install DMP POD
+                    Install DRC POD
                   </h3>
                   <p className="text-xs text-[#526581]">
                     Add to your home screen for standalone, full-screen app access.
@@ -125,7 +125,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
                     <Download className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#FF7A00]" />
                     <span>
                       Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>) and
-                      confirm. DMP POD opens full screen from your app drawer with push alert
+                      confirm. DRC POD opens full screen from your app drawer with push alert
                       support.
                     </span>
                   </li>
@@ -162,7 +162,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
                     <PlusSquare className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#FF7A00]" />
                     <span>
                       Scroll down and tap <strong>Add to Home Screen</strong>, keep the name{' '}
-                      <strong>DMP POD</strong>, then tap <strong>Add</strong>.
+                      <strong>DRC POD</strong>, then tap <strong>Add</strong>.
                     </span>
                   </li>
                 </ol>
@@ -170,7 +170,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
                   <BellRing className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#002057]" />
                   <span>
                     <strong>iOS Push Note:</strong> Apple requires{' '}
-                    <strong>iOS 16.4 or newer</strong> and launching DMP POD from the Home Screen
+                    <strong>iOS 16.4 or newer</strong> and launching DRC POD from the Home Screen
                     icon before Web Push notifications can be enabled.
                   </span>
                 </div>

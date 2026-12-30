@@ -15,7 +15,7 @@ import { getAnalytics, isSupported, type Analytics } from 'firebase/analytics';
 
 /**
  * Exact Firebase Web SDK configuration for the existing
- * "DMP POD - Dimpy Road Carrier" project.
+ * "DRC POD - Dimpy Road Carrier Hyderabad" project.
  * Default Cloud Firestore database location: asia-south1 (Mumbai).
  */
 export const firebaseConfig = {

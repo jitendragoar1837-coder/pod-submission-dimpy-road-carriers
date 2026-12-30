@@ -96,18 +96,18 @@ self.addEventListener('push', (event: PushEvent) => {
     } catch {
       payload = {
         notification: {
-          title: 'DMP POD',
+          title: 'DRC POD',
           body: event.data.text(),
         },
       };
     }
   }
 
-  const title = payload.notification?.title || payload.data?.title || 'DMP POD Alert';
+  const title = payload.notification?.title || payload.data?.title || 'DRC POD Alert';
   const body =
     payload.notification?.body ||
     payload.data?.body ||
-    'Open DMP POD to view your latest update.';
+    'Open DRC POD to view your latest update.';
   const tag =
     payload.notification?.tag ||
     payload.data?.tag ||

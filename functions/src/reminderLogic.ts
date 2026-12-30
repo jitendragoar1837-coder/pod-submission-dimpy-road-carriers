@@ -392,7 +392,7 @@ export function buildNewRegistrationNotification(user: UserRecord): Notification
     recipientRole: 'admin',
     recipientUid: INITIAL_ADMIN_UID,
     title: `New Registration Request — ${label}`,
-    body: `${user.email || 'New transport owner'} registered and is awaiting Admin approval before accessing DMP POD.`,
+    body: `${user.email || 'New transport owner'} registered and is awaiting Admin approval before accessing DRC POD.`,
     severity: 'warning',
     category: 'registration',
     targetNav,

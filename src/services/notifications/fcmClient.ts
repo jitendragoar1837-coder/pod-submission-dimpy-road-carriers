@@ -189,7 +189,7 @@ export async function enableFcmForUser(uid: string): Promise<FcmEnableResult> {
       ok: false,
       code: 'ios_install_required',
       message:
-        'On iPhone/iPad (iOS 16.4+), tap Share → Add to Home Screen, then open DMP POD from the Home Screen icon to enable push notifications.',
+        'On iPhone/iPad (iOS 16.4+), tap Share → Add to Home Screen, then open DRC POD from the Home Screen icon to enable push notifications.',
     };
   }
 
@@ -199,7 +199,7 @@ export async function enableFcmForUser(uid: string): Promise<FcmEnableResult> {
       ok: false,
       code: 'permission_denied',
       message:
-        'Notifications are blocked in your browser/device settings. Allow notifications for DMP POD in site settings and try again.',
+        'Notifications are blocked in your browser/device settings. Allow notifications for DRC POD in site settings and try again.',
     };
   }
   if (permission !== 'granted') {
@@ -245,7 +245,7 @@ export async function enableFcmForUser(uid: string): Promise<FcmEnableResult> {
     return {
       ok: false,
       code: 'sw_unavailable',
-      message: 'Unified DMP POD Service Worker is not ready yet. Reload the app and try again.',
+      message: 'Unified DRC POD Service Worker is not ready yet. Reload the app and try again.',
     };
   }
 

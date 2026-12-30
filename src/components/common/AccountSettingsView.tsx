@@ -299,10 +299,10 @@ export const AccountSettingsView: React.FC<AccountSettingsViewProps> = ({
             </div>
             <div className="text-xs text-[#526581] space-y-1">
               <p>
-                <strong className="text-[#002057]">Application:</strong> DMP POD
+                <strong className="text-[#002057]">Application:</strong> DRC POD
               </p>
               <p>
-                <strong className="text-[#002057]">Company:</strong> Dimpy Road Carrier
+                <strong className="text-[#002057]">Company:</strong> Dimpy Road Carrier Hyderabad
               </p>
               <p className="flex items-center gap-1.5 text-[#0B8F08] font-bold pt-1">
                 <CheckCircle2 className="w-3.5 h-3.5" />

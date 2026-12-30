@@ -162,9 +162,9 @@ export const NotificationsCenterView: React.FC<NotificationsCenterViewProps> = (
               {isRegistered
                 ? 'This device token is registered under your account for daily POD reminders, 10+ day urgent alerts, and payment updates.'
                 : env?.isIOS && !env?.isStandalone
-                ? 'On iPhone/iPad (iOS 16.4+), tap Share → Add to Home Screen in Safari and launch DMP POD from the Home Screen icon to enable push notifications.'
+                ? 'On iPhone/iPad (iOS 16.4+), tap Share → Add to Home Screen in Safari and launch DRC POD from the Home Screen icon to enable push notifications.'
                 : env?.permission === 'denied'
-                ? 'Enable notifications for DMP POD in your browser or phone site settings to receive alerts.'
+                ? 'Enable notifications for DRC POD in your browser or phone site settings to receive alerts.'
                 : 'Turn on opt-in alerts for new trips, daily pending POD reminders, 10+ day urgent alerts, and UTR payment confirmations.'}
             </p>
             {statusNote && (

@@ -116,17 +116,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
           type="button"
           onClick={() => handleNavClick('dashboard')}
           className="focus-visible:outline-white rounded-full transition-transform active:scale-[0.98]"
-          aria-label="Go to DMP POD Dashboard"
+          aria-label="Go to DRC POD Dashboard"
         >
           <BrandLogo variant="circular" compact={collapsed} />
         </button>
         {!collapsed && (
           <div className="mt-2.5 text-center">
             <p className="text-[18px] font-extrabold italic tracking-tight text-white leading-none">
-              DMP <span className="text-[#FF8C1A]">POD</span>
+              DRC <span className="text-[#FF8C1A]">POD</span>
             </p>
-            <p className="mt-1 text-[12.5px] font-semibold text-white/85 whitespace-nowrap">
-              Dimpy Road Carrier
+            <p className="mt-1 text-[11px] font-semibold text-white/85 leading-tight">
+              Dimpy Road Carrier Hyderabad
             </p>
           </div>
         )}
@@ -233,10 +233,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <BrandLogo variant="circular" compact={false} className="w-[62px] h-[62px] p-1 shrink-0" />
           <div className="min-w-0 flex-1 pr-6">
             <p className="text-[20px] font-extrabold tracking-tight text-white leading-none">
-              DMP POD
+              DRC POD
             </p>
-            <p className="text-[12px] font-medium text-white/85 mt-1 truncate">
-              Dimpy Road Carrier
+            <p className="text-[11px] font-medium text-white/85 mt-1 leading-tight">
+              Dimpy Road Carrier Hyderabad
             </p>
             <span className="inline-flex items-center gap-1 mt-2 rounded-full bg-[#FF7A00] px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-sm">
               <Crown className="w-3 h-3" />

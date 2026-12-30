@@ -36,7 +36,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         ) : (
           <img
             src={CIRCULAR_BADGE_SRC}
-            alt="DMP POD"
+            alt="DRC POD"
             referrerPolicy="no-referrer"
             onError={() => setHasError(true)}
             className="w-full h-full object-contain rounded-full"
@@ -57,7 +57,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           <Truck className={compact ? 'w-5 h-5 text-[#FF7A00]' : 'w-10 h-10 text-[#FF7A00]'} />
           {!compact && (
             <span className="mt-1 font-extrabold italic text-base tracking-tight leading-none">
-              <span className="text-[#002057]">DMP </span>
+              <span className="text-[#002057]">DRC </span>
               <span className="text-[#D91E18]">POD</span>
             </span>
           )}
@@ -65,7 +65,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       ) : (
         <img
           src="/dmp-pod-logo.png"
-          alt="DMP POD logo"
+          alt="DRC POD logo"
           referrerPolicy="no-referrer"
           onError={() => setHasError(true)}
           className={`w-full h-full object-contain ${compact ? 'scale-105' : 'scale-[1.06]'}`}

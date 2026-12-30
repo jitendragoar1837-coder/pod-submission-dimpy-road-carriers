@@ -1,6 +1,6 @@
 {
-  "name": "DMP POD",
-  "description": "Transport Management and POD Tracking Progressive Web App for Dimpy Road Carrier.",
+  "name": "DRC POD",
+  "description": "Transport Management and POD Tracking Progressive Web App for Dimpy Road Carrier Hyderabad.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
