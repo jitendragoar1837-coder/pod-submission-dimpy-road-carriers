@@ -9,6 +9,7 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle2,
+  Link2,
 } from 'lucide-react';
 import type { FirestoreTrip, PodStatus, TripStatus } from '../../../types';
 import {
@@ -24,6 +25,7 @@ import {
 import { PageHeader } from '../../common/PageHeader';
 import { PodStatusBadge, TripStatusBadge } from '../../common/StatusBadge';
 import { TripAmountSummaryCard } from '../../common/TripAmountSummaryCard';
+import { ShareDriverLinkModal } from './ShareDriverLinkModal';
 
 interface AllTripsViewProps {
   trips: FirestoreTrip[];
@@ -35,6 +37,23 @@ interface AllTripsViewProps {
   onViewTrip: (trip: FirestoreTrip) => void;
   onRefresh: () => Promise<void>;
   onToast: (message: string, tone?: 'success' | 'info' | 'warning') => void;
+}
+
+function renderWhatsAppStatusBadge(status?: FirestoreTrip['whatsappDeliveryStatus']) {
+  if (!status) return null;
+  const styles: Record<NonNullable<FirestoreTrip['whatsappDeliveryStatus']>, { label: string; cls: string }> = {
+    sent: { label: 'WA: Sent', cls: 'text-[#0B65E8] bg-[#E8F1FE]' },
+    delivered: { label: 'WA: Delivered', cls: 'text-[#0B8F08] bg-[#E8F7E8]' },
+    read: { label: 'WA: Read', cls: 'text-[#0B8F08] bg-[#E8F7E8]' },
+    failed: { label: 'WA: Failed', cls: 'text-[#D91E18] bg-[#FDEAEA]' },
+    retry_pending: { label: 'WA: Retry Pending', cls: 'text-[#C2410C] bg-[#FFF7ED]' },
+  };
+  const cfg = styles[status];
+  return (
+    <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold whitespace-nowrap ${cfg.cls}`}>
+      {cfg.label}
+    </span>
+  );
 }
 
 export const AllTripsView: React.FC<AllTripsViewProps> = ({
@@ -74,6 +93,7 @@ export const AllTripsView: React.FC<AllTripsViewProps> = ({
   const [hState, setHState] = useState<'transit' | 'unloaded' | 'received'>('received');
   const [savingHist, setSavingHist] = useState(false);
   const [histError, setHistError] = useState<string | null>(null);
+  const [shareTrip, setShareTrip] = useState<FirestoreTrip | null>(null);
 
   useEffect(() => {
     if (openHistoricalOnMount) {
@@ -338,7 +358,21 @@ export const AllTripsView: React.FC<AllTripsViewProps> = ({
                         </p>
                       </div>
                       <div className="shrink-0 flex flex-col items-end gap-1">
-                        <PodStatusBadge status={effPod} />
+                        {trip.podSubmissionStatus === 'Submitted' && effPod !== 'Received' ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F7E8] px-2.5 py-1 text-[11.5px] font-bold text-[#0B8F08] whitespace-nowrap">
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                            Submitted
+                          </span>
+                        ) : (
+                          <PodStatusBadge status={effPod} />
+                        )}
+                        {trip.podSubmittedBy && (
+                          <span className="text-[10.5px] font-bold text-[#0B8F08]">
+                            by {trip.podSubmittedBy}
+                            {trip.hasDocketPhoto ? ' · Docket' : ''}
+                          </span>
+                        )}
+                        {renderWhatsAppStatusBadge(trip.whatsappDeliveryStatus)}
                         {pendingDays > 0 && (
                           <span
                             className={`text-[11px] font-extrabold tabular-nums ${
@@ -407,17 +441,30 @@ export const AllTripsView: React.FC<AllTripsViewProps> = ({
 
                     <div className="flex items-center justify-between gap-2 pt-0.5">
                       <TripStatusBadge status={trip.status} />
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onViewTrip(trip);
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#EEF4FC] hover:bg-[#DCE7F7] px-3.5 py-2 min-h-[38px] text-xs font-extrabold text-[#002057] transition-colors"
-                      >
-                        <Eye className="w-3.5 h-3.5 text-[#0B65E8]" />
-                        View Trip
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setShareTrip(trip);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#FDBA74] bg-[#FFF7ED] hover:bg-[#FFEDD5] px-3 py-2 min-h-[38px] text-xs font-extrabold text-[#C2410C] transition-colors"
+                        >
+                          <Link2 className="w-3.5 h-3.5 shrink-0" />
+                          Share Link
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onViewTrip(trip);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#EEF4FC] hover:bg-[#DCE7F7] px-3.5 py-2 min-h-[38px] text-xs font-extrabold text-[#002057] transition-colors"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-[#0B65E8]" />
+                          View Trip
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -426,7 +473,7 @@ export const AllTripsView: React.FC<AllTripsViewProps> = ({
 
             {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full min-w-[1160px] border-separate border-spacing-0 text-left">
+              <table className="w-full min-w-[1280px] border-separate border-spacing-0 text-left">
               <thead>
                 <tr className="bg-[#EEF4FC] text-[12px] font-extrabold text-[#002057]">
                   <th className="py-3 px-4 border-b border-[#D5DFEE]">Vehicle / Ref</th>
@@ -442,6 +489,7 @@ export const AllTripsView: React.FC<AllTripsViewProps> = ({
                   <th className="py-3 px-3 border-b border-[#D5DFEE]">Unloading</th>
                   <th className="py-3 px-3 border-b border-[#D5DFEE]">Trip Status</th>
                   <th className="py-3 px-3 border-b border-[#D5DFEE]">POD Status</th>
+                  <th className="py-3 px-3 border-b border-[#D5DFEE]">Submitted By</th>
                   <th className="py-3 px-3 border-b border-[#D5DFEE] text-center">Days</th>
                   <th className="py-3 px-4 border-b border-[#D5DFEE] text-right">Action</th>
                 </tr>
@@ -502,7 +550,33 @@ export const AllTripsView: React.FC<AllTripsViewProps> = ({
                         <TripStatusBadge status={trip.status} />
                       </td>
                       <td className="py-3 px-3 border-b border-[#EBF0F7]">
-                        <PodStatusBadge status={effPod} />
+                        {trip.podSubmissionStatus === 'Submitted' && effPod !== 'Received' ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F7E8] px-2.5 py-1 text-[11.5px] font-bold text-[#0B8F08] whitespace-nowrap">
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                            Submitted
+                          </span>
+                        ) : (
+                          <PodStatusBadge status={effPod} />
+                        )}
+                      </td>
+                      <td className="py-3 px-3 border-b border-[#EBF0F7] text-[12px] font-bold whitespace-nowrap">
+                        {trip.podSubmittedBy || trip.whatsappDeliveryStatus ? (
+                          <div className="flex flex-col items-start gap-1">
+                            {trip.podSubmittedBy && (
+                              <span className="text-[#002057]">
+                                {trip.podSubmittedBy}
+                                {trip.hasDocketPhoto ? (
+                                  <span className="ml-1 text-[10.5px] font-semibold text-[#0B65E8]">
+                                    (+Docket)
+                                  </span>
+                                ) : null}
+                              </span>
+                            )}
+                            {renderWhatsAppStatusBadge(trip.whatsappDeliveryStatus)}
+                          </div>
+                        ) : (
+                          <span className="text-[#7A8DA8]">—</span>
+                        )}
                       </td>
                       <td className="py-3 px-3 border-b border-[#EBF0F7] text-center font-extrabold tabular-nums">
                         {pendingDays >= 10 ? (
@@ -514,17 +588,30 @@ export const AllTripsView: React.FC<AllTripsViewProps> = ({
                         )}
                       </td>
                       <td className="py-3 px-4 border-b border-[#EBF0F7] text-right">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onViewTrip(trip);
-                          }}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#EEF4FC] hover:bg-[#DCE7F7] px-2.5 py-1.5 text-xs font-bold text-[#002057] transition-colors"
-                        >
-                          <Eye className="w-3.5 h-3.5 text-[#0B65E8]" />
-                          View
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShareTrip(trip);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#FDBA74] bg-[#FFF7ED] hover:bg-[#FFEDD5] px-2.5 py-1.5 text-xs font-bold text-[#C2410C] transition-colors whitespace-nowrap"
+                          >
+                            <Link2 className="w-3.5 h-3.5 shrink-0" />
+                            Share Link
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onViewTrip(trip);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#EEF4FC] hover:bg-[#DCE7F7] px-2.5 py-1.5 text-xs font-bold text-[#002057] transition-colors"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-[#0B65E8]" />
+                            View
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -780,6 +867,20 @@ export const AllTripsView: React.FC<AllTripsViewProps> = ({
             </form>
           </div>
         </div>
+      )}
+
+      {shareTrip && (
+        <ShareDriverLinkModal
+          trip={shareTrip}
+          ownerName={
+            ownerMap.get(shareTrip.ownerUid)?.companyName ||
+            ownerMap.get(shareTrip.ownerUid)?.name ||
+            ownerMap.get(shareTrip.ownerUid)?.email ||
+            'Transport Owner'
+          }
+          onClose={() => setShareTrip(null)}
+          onToast={onToast}
+        />
       )}
     </div>
   );

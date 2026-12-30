@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Truck, CloudUpload, BookOpen } from 'lucide-react';
+import { Home, Truck, BookOpen } from 'lucide-react';
 import type { OwnerNavKey } from '../../types';
 
 interface OwnerMobileBottomNavProps {
@@ -14,7 +14,6 @@ const TABS: Array<{
 }> = [
   { key: 'dashboard', label: 'Dashboard', icon: Home },
   { key: 'trips', label: 'Trips', icon: Truck },
-  { key: 'upload_pod', label: 'POD', icon: CloudUpload },
   { key: 'ledger', label: 'Ledger', icon: BookOpen },
 ];
 
@@ -25,7 +24,7 @@ export const OwnerMobileBottomNav: React.FC<OwnerMobileBottomNavProps> = ({
   return (
     <nav
       aria-label="Owner mobile quick navigation"
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#001B4A] px-2 pt-2 pb-safe grid grid-cols-4 gap-1.5 shadow-[0_-6px_20px_rgba(0,22,61,0.22)]"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#001B4A] px-2 pt-2 pb-safe grid grid-cols-3 gap-1.5 shadow-[0_-6px_20px_rgba(0,22,61,0.22)]"
     >
       {TABS.map((tab) => {
         const Icon = tab.icon;

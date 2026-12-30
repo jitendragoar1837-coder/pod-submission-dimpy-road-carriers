@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Truck,
   Search,
-  CloudUpload,
   Package,
   IndianRupee,
   BookOpen,
@@ -11,7 +10,7 @@ import {
   Loader2,
   Calendar,
   ExternalLink,
-  HardDrive,
+  Link2,
   Lock,
   BellRing,
   Eye,
@@ -35,7 +34,6 @@ import {
   getTripPendingDays,
   isTripReminderActive,
   markTripUnloadedByOwner,
-  submitOwnerPodLinks,
   timestampToMillis,
 } from '../../firebase/firestore';
 import {
@@ -57,12 +55,12 @@ import {
 
 export const OwnerTripsView: React.FC<{
   trips: FirestoreTrip[];
+  pods?: FirestorePod[];
   initialFilter?: string;
   isPreviewMode?: boolean;
-  onGoUploadPod: (tripId: string) => void;
   onRefresh: () => Promise<void>;
   onToast: (message: string, tone?: 'success' | 'info' | 'warning') => void;
-}> = ({ trips, initialFilter, isPreviewMode, onGoUploadPod, onRefresh, onToast }) => {
+}> = ({ trips, pods = [], initialFilter, isPreviewMode, onRefresh, onToast }) => {
   const [search, setSearch] = useState('');
   const [podFilter, setPodFilter] = useState<'All' | PodStatus>(
     initialFilter === 'Received' ||
@@ -253,15 +251,6 @@ export const OwnerTripsView: React.FC<{
                           Truck Unloaded
                         </button>
                       )}
-                      {!t.adminConfirmedPhysicalPod && t.unloadedAt && (
-                        <button
-                          type="button"
-                          onClick={() => onGoUploadPod(t.id)}
-                          className="rounded-xl bg-[#FF7A00] hover:bg-[#E56C00] px-3 py-2 text-xs font-bold text-white"
-                        >
-                          Upload POD
-                        </button>
-                      )}
                     </div>
                   </div>
                 );
@@ -348,15 +337,6 @@ export const OwnerTripsView: React.FC<{
                                 Unloaded
                               </button>
                             )}
-                            {!t.adminConfirmedPhysicalPod && t.unloadedAt && (
-                              <button
-                                type="button"
-                                onClick={() => onGoUploadPod(t.id)}
-                                className="rounded-lg bg-[#FF7A00] hover:bg-[#E56C00] px-2.5 py-1.5 text-xs font-bold text-white whitespace-nowrap"
-                              >
-                                POD
-                              </button>
-                            )}
                           </div>
                         </td>
                       </tr>
@@ -368,6 +348,62 @@ export const OwnerTripsView: React.FC<{
           </>
         )}
       </section>
+
+      {pods.length > 0 && (
+        <section className="card-surface rounded-[18px] p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <h2 className="text-[15px] font-extrabold text-[#002057]">Historical POD Submissions</h2>
+            <span className="text-[11px] font-semibold text-[#526581]">Read-only archive</span>
+          </div>
+          <div className="divide-y divide-[#EBF0F7]">
+            {pods.map((p) => {
+              const trip = trips.find((t) => t.id === p.tripId);
+              return (
+                <div
+                  key={p.id}
+                  className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[13px]"
+                >
+                  <div>
+                    <p className="font-mono font-bold text-[#002057]">
+                      {trip ? `${trip.vehicleNumber} (${trip.lrNumber})` : p.tripId}
+                    </p>
+                    <p className="text-xs text-[#526581]">
+                      Status: <strong>{p.status}</strong> ·{' '}
+                      {p.confirmedAt
+                        ? `Confirmed ${formatDateTime(p.confirmedAt)}`
+                        : p.submittedAt
+                          ? `Submitted ${formatDateTime(p.submittedAt)}`
+                          : 'Pending'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {p.frontUrl && (
+                      <a
+                        href={p.frontUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#EEF4FC] px-2.5 py-1.5 text-xs font-bold text-[#0B65E8]"
+                      >
+                        <ExternalLink className="w-3 h-3" /> Front
+                      </a>
+                    )}
+                    {p.backUrl && (
+                      <a
+                        href={p.backUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#EEF4FC] px-2.5 py-1.5 text-xs font-bold text-[#0B65E8]"
+                      >
+                        <ExternalLink className="w-3 h-3" /> Back
+                      </a>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Read-Only Owner Trip Details Modal (matching Desktop & Mobile mockup, strictly non-editable) */}
       {viewingTrip && (
@@ -538,227 +574,50 @@ export const OwnerTripsView: React.FC<{
 };
 
 // ============================================================
-// 2. Owner Upload POD View (Front & Back Required)
+// 2. Owner POD Submissions Info View (Driver Link Exclusive)
 // ============================================================
 
 export const OwnerUploadPodView: React.FC<{
-  ownerUid: string;
   trips: FirestoreTrip[];
   pods: FirestorePod[];
-  initialTripId?: string;
-  isPreviewMode?: boolean;
-  onRefresh: () => Promise<void>;
-  onToast: (message: string, tone?: 'success' | 'info' | 'warning') => void;
-}> = ({ ownerUid, trips, pods, initialTripId, isPreviewMode, onRefresh, onToast }) => {
-  const pendingTrips = useMemo(
-    () =>
-      trips.filter(
-        (t) => !t.adminConfirmedPhysicalPod && t.podStatus !== 'Received'
-      ),
-    [trips]
-  );
-
-  const [selectedTripId, setSelectedTripId] = useState(
-    initialTripId || pendingTrips[0]?.id || ''
-  );
-  const [frontUrl, setFrontUrl] = useState('');
-  const [backUrl, setBackUrl] = useState('');
-  const [frontFileName, setFrontFileName] = useState<string | null>(null);
-  const [backFileName, setBackFileName] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  const existingPod = useMemo(
-    () => pods.find((p) => p.tripId === selectedTripId),
-    [pods, selectedTripId]
-  );
-
-  const handleFilePick = (side: 'front' | 'back', e: React.ChangeEvent<HTMLInputElement>) => {
-    setErrorMsg(null);
-    const file = e.target.files?.[0];
-    if (!file) {
-      if (side === 'front') setFrontFileName(null);
-      else setBackFileName(null);
-      return;
-    }
-    const validation = validateDocumentFile(file, side === 'front' ? 'pod_front' : 'pod_back');
-    if (validation.ok === false) {
-      setErrorMsg(validation.error);
-      return;
-    }
-    if (side === 'front') setFrontFileName(file.name);
-    else setBackFileName(file.name);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-    if (isPreviewMode) {
-      setErrorMsg('POD submission is disabled while Admin is previewing an owner portal.');
-      return;
-    }
-    if (!selectedTripId) {
-      setErrorMsg('Select a pending trip first.');
-      return;
-    }
-    if (!isValidHttpsDocumentUrl(frontUrl) || !isValidHttpsDocumentUrl(backUrl)) {
-      setErrorMsg(
-        'Both Front POD and Back POD must be valid HTTPS URLs (required by Firestore security rules). Direct local file upload activates once Cloudflare R2 is connected.'
-      );
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      await submitOwnerPodLinks({
-        existingPodId: existingPod?.id,
-        ownerUid,
-        tripId: selectedTripId,
-        frontUrl,
-        backUrl,
-      });
-      await onRefresh();
-      setFrontUrl('');
-      setBackUrl('');
-      onToast(
-        'Both POD sides submitted. Reminders remain active until Admin confirms physical original receipt.',
-        'success'
-      );
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to submit POD links.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
+}> = ({ trips, pods }) => {
   return (
     <div className="space-y-4 sm:space-y-5">
       <PageHeader
-        title="Upload POD (Front & Back)"
-        subtitle="Submit both Front and Back sides of the signed POD copy."
-        icon={CloudUpload}
+        title="POD Submissions"
+        subtitle="POD upload is completed exclusively via the trip-specific Driver Link shared by Admin."
+        icon={Link2}
       />
 
-      <div className="rounded-2xl border border-[#C7DCF9] bg-[#F1F6FE] px-4 py-3 flex items-start gap-2.5 text-[12.5px] text-[#002057]">
-        <HardDrive className="w-4 h-4 text-[#0B65E8] shrink-0 mt-0.5" />
-        <p>
-          <strong>Cloudflare R2 Upload Pending:</strong> You can validate JPG, PNG, WebP, or PDF
-          files locally (up to 10 MB). Direct binary file upload will turn on once Cloudflare R2
-          storage is configured. In the meantime, you can submit hosted <code>https://</code>{' '}
-          links for both Front & Back POD sides directly to Firestore.
-        </p>
-      </div>
-
-      <section className="card-surface rounded-[18px] p-4 sm:p-5 space-y-4">
-        {errorMsg && (
-          <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-xs font-semibold text-[#B91C1C] flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-[#002057] mb-1">
-              Select Pending POD Trip *
-            </label>
-            <select
-              required
-              value={selectedTripId}
-              onChange={(e) => setSelectedTripId(e.target.value)}
-              className="w-full rounded-xl border border-[#CBD7E6] bg-white px-3 py-2.5 text-[13.5px]"
-            >
-              {pendingTrips.length === 0 && <option value="">No pending POD trips</option>}
-              {pendingTrips.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.vehicleNumber} ({t.lrNumber}) — {t.routeFrom} → {t.routeTo}
-                  {t.unloadedAt ? '' : ' [Not marked unloaded yet]'}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Front Side */}
-            <div className="rounded-2xl border border-[#DCE5F1] bg-[#F8FAFD] p-4 space-y-3">
-              <p className="text-sm font-extrabold text-[#002057]">Front POD Side *</p>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,application/pdf"
-                onChange={(e) => handleFilePick('front', e)}
-                className="block w-full text-xs text-[#526581] file:mr-3 file:rounded-lg file:border-0 file:bg-[#EEF4FC] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#002057]"
-              />
-              {frontFileName && (
-                <p className="text-[11px] font-semibold text-[#E66A00]">
-                  Selected locally: {frontFileName} (awaiting R2 backend)
-                </p>
-              )}
-              <div>
-                <label className="block text-[11.5px] font-bold text-[#526581] mb-1">
-                  Front POD HTTPS URL *
-                </label>
-                <input
-                  type="url"
-                  required
-                  value={frontUrl}
-                  onChange={(e) => setFrontUrl(e.target.value)}
-                  placeholder="https://example.com/pod-front.pdf"
-                  className="w-full rounded-xl border border-[#CBD7E6] bg-white px-3 py-2 text-[13px]"
-                />
-              </div>
-            </div>
-
-            {/* Back Side */}
-            <div className="rounded-2xl border border-[#DCE5F1] bg-[#F8FAFD] p-4 space-y-3">
-              <p className="text-sm font-extrabold text-[#002057]">Back POD Side *</p>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,application/pdf"
-                onChange={(e) => handleFilePick('back', e)}
-                className="block w-full text-xs text-[#526581] file:mr-3 file:rounded-lg file:border-0 file:bg-[#EEF4FC] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#002057]"
-              />
-              {backFileName && (
-                <p className="text-[11px] font-semibold text-[#E66A00]">
-                  Selected locally: {backFileName} (awaiting R2 backend)
-                </p>
-              )}
-              <div>
-                <label className="block text-[11.5px] font-bold text-[#526581] mb-1">
-                  Back POD HTTPS URL *
-                </label>
-                <input
-                  type="url"
-                  required
-                  value={backUrl}
-                  onChange={(e) => setBackUrl(e.target.value)}
-                  placeholder="https://example.com/pod-back.pdf"
-                  className="w-full rounded-xl border border-[#CBD7E6] bg-white px-3 py-2 text-[13px]"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <p className="text-xs text-[#526581]">
-              Both sides are mandatory per Firestore Security Rules.
+      <section className="card-surface rounded-[18px] p-4 sm:p-5 space-y-2.5 border border-[#C7DCF9] bg-[#F1F6FE]">
+        <div className="flex items-start gap-2.5">
+          <Info className="w-5 h-5 text-[#0B65E8] shrink-0 mt-0.5" />
+          <div className="space-y-1.5 text-[13px] text-[#002057]">
+            <p className="font-extrabold">
+              Driver Link-Based POD Submission is Active
             </p>
-            <button
-              type="submit"
-              disabled={submitting || pendingTrips.length === 0 || isPreviewMode}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#FF7A00] hover:bg-[#E56C00] disabled:opacity-60 px-6 py-2.5 text-[13.5px] font-extrabold text-white"
-            >
-              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CloudUpload className="w-4 h-4" />}
-              Submit Both POD Sides
-            </button>
+            <p className="text-[#334663] leading-relaxed">
+              Direct POD upload from the Transport Owner Portal has been retired. For each trip,
+              Dimpy Road Carrier Hyderabad Admin shares a unique trip-specific link with the driver
+              on WhatsApp to submit <strong>Front POD</strong> (required), <strong>Back POD</strong>{' '}
+              (required), and an optional <strong>Docket Photo</strong>.
+            </p>
+            <p className="text-xs font-semibold text-[#526581]">
+              Daily POD reminders continue until Admin confirms physical receipt of the original
+              POD, which unlocks Final Balance payment.
+            </p>
           </div>
-        </form>
+        </div>
       </section>
 
-      {/* Submitted POD List */}
+      {/* Historical Submitted POD List (Read-only archive) */}
       <section className="card-surface rounded-[18px] p-4 sm:p-5 space-y-3">
-        <h2 className="text-[15px] font-extrabold text-[#002057]">Your POD Submissions</h2>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <h2 className="text-[15px] font-extrabold text-[#002057]">Your POD Submissions</h2>
+          <span className="text-[11px] font-semibold text-[#526581]">Read-only archive</span>
+        </div>
         {pods.length === 0 ? (
-          <p className="text-xs text-[#526581]">No digital PODs submitted yet.</p>
+          <p className="text-xs text-[#526581]">No historical digital POD records yet.</p>
         ) : (
           <div className="divide-y divide-[#EBF0F7]">
             {pods.map((p) => {

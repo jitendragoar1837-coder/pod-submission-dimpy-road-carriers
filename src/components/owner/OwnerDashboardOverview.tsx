@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Clock,
   AlertTriangle,
-  CloudUpload,
   Package,
   IndianRupee,
   BookOpen,
@@ -134,7 +133,6 @@ export const OwnerDashboardOverview: React.FC<OwnerDashboardOverviewProps> = ({
     color: string;
     bg: string;
   }> = [
-    { key: 'upload_pod', label: 'Upload POD', icon: CloudUpload, color: '#6F3DF4', bg: 'bg-[#F2EDFF]' },
     { key: 'courier', label: 'Courier Entry', icon: Package, color: '#FF7A00', bg: 'bg-[#FFF2E6]' },
     { key: 'payments', label: 'Payments & UTR', icon: IndianRupee, color: '#0B9808', bg: 'bg-[#EBF8EB]' },
     { key: 'ledger', label: 'My Ledger', icon: BookOpen, color: '#0A66EE', bg: 'bg-[#EBF3FF]' },
@@ -191,7 +189,7 @@ export const OwnerDashboardOverview: React.FC<OwnerDashboardOverviewProps> = ({
       {stats.activeReminders > 0 && (
         <button
           type="button"
-          onClick={() => onCardClick('upload_pod')}
+          onClick={() => onCardClick('trips', 'Pending')}
           className={`w-full text-left rounded-2xl border px-4 py-3 flex items-center justify-between gap-3 transition-colors ${
             stats.overdue10 > 0
               ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B] hover:bg-[#FEE2E2]'
@@ -209,7 +207,7 @@ export const OwnerDashboardOverview: React.FC<OwnerDashboardOverviewProps> = ({
               </span>
             </p>
           </div>
-          <span className="text-xs font-extrabold whitespace-nowrap">Upload POD →</span>
+          <span className="text-xs font-extrabold whitespace-nowrap">View Trips →</span>
         </button>
       )}
 
@@ -341,7 +339,7 @@ export const OwnerDashboardOverview: React.FC<OwnerDashboardOverviewProps> = ({
           </div>
         </section>
 
-        <section className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <section className="lg:col-span-7 grid grid-cols-3 gap-2.5 sm:gap-3">
           {quickActions.map((a) => {
             const Icon = a.icon;
             return (

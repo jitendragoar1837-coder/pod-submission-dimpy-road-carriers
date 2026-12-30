@@ -264,13 +264,13 @@ export function computeOwnerNotifications(params: {
         title: isUrgent
           ? `Urgent POD Pending (${days} Days) — ${trip.vehicleNumber}`
           : `Daily POD Reminder (${days}d) — ${trip.vehicleNumber}`,
-        description: `Upload front & back POD and courier original to Dimpy Road Carrier. Reminders stop only after Admin confirms physical receipt.`,
+        description: `POD is submitted via the trip-specific Driver Link shared by Admin on WhatsApp. Courier the original POD to Dimpy Road Carrier. Reminders stop only after Admin confirms physical receipt.`,
         timeLabel: `Unloaded ${formatDateShort(trip.unloadedAt)}`,
         sortTime: timestampToMillis(trip.unloadedAt) + (isUrgent ? 86400000 * 60 : 86400000),
         severity: isUrgent ? 'alert' : 'warning',
         category: isUrgent ? 'pod_urgent' : 'pod_daily',
         read: readIds.has(remId),
-        targetOwnerNav: 'upload_pod',
+        targetOwnerNav: 'trips',
         tripId: trip.id,
         ownerUid,
       });

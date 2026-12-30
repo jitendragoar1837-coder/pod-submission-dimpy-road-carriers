@@ -2,7 +2,6 @@ import React from 'react';
 import {
   Home,
   Truck,
-  CloudUpload,
   Package,
   IndianRupee,
   BookOpen,
@@ -35,7 +34,6 @@ const OWNER_NAV_ITEMS: Array<{
 }> = [
   { key: 'dashboard', label: 'Dashboard', icon: Home },
   { key: 'trips', label: 'My Trips', icon: Truck },
-  { key: 'upload_pod', label: 'Upload POD', icon: CloudUpload },
   { key: 'courier', label: 'Courier / Docket', icon: Package },
   { key: 'payments', label: 'Payments & UTR', icon: IndianRupee },
   { key: 'ledger', label: 'My Ledger', icon: BookOpen },

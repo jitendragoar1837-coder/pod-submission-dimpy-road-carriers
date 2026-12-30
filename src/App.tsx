@@ -28,6 +28,7 @@ import {
   listOwnerTrips,
   listUserNotifications,
   markFirestoreNotificationRead,
+  subscribeAllTrips,
   timestampToMillis,
   type CreatedTripResult,
   type UserProfile,
@@ -179,7 +180,6 @@ export function App() {
   const [paymentTripId, setPaymentTripId] = useState<string | undefined>(undefined);
   const [ledgerOwnerUid, setLedgerOwnerUid] = useState<string | undefined>(undefined);
   const [ownerTripsFilter, setOwnerTripsFilter] = useState<string | undefined>(undefined);
-  const [ownerUploadTripId, setOwnerUploadTripId] = useState<string | undefined>(undefined);
   const [openHistoricalModal, setOpenHistoricalModal] = useState(false);
 
   // Live Firestore state
@@ -278,6 +278,17 @@ export function App() {
     void loadLiveData();
   }, [loadLiveData]);
 
+  // Real-time Admin trips subscription so Driver link POD submissions reflect live without refresh
+  useEffect(() => {
+    if (!authReady || !user || !profile || profile.status !== 'active' || profile.role !== 'admin') {
+      return;
+    }
+    const unsubscribe = subscribeAllTrips((liveTrips) => {
+      setTrips(liveTrips);
+    });
+    return () => unsubscribe();
+  }, [authReady, user, profile]);
+
   // Foreground FCM message handler while the app is open
   useEffect(() => {
     if (!profile || profile.status !== 'active') return;
@@ -323,13 +334,12 @@ export function App() {
       }
     } else {
       const ownerAllowed = new Set<OwnerNavKey>([
-        'dashboard', 'trips', 'upload_pod', 'courier', 'payments',
+        'dashboard', 'trips', 'courier', 'payments',
         'ledger', 'notifications', 'settings',
       ]);
-      if (tripIdParam && navParam === 'upload_pod') {
-        setOwnerUploadTripId(tripIdParam);
-      }
-      if (navParam && ownerAllowed.has(navParam as OwnerNavKey)) {
+      if (navParam === 'upload_pod') {
+        setOwnerNav('trips');
+      } else if (navParam && ownerAllowed.has(navParam as OwnerNavKey)) {
         setOwnerNav(navParam as OwnerNavKey);
       }
     }
@@ -597,7 +607,9 @@ export function App() {
               onMarkAllRead={handleMarkAllRead}
               onNotificationClick={(item) => {
                 markSingleRead(item.id);
-                if (item.targetOwnerNav) setOwnerNav(item.targetOwnerNav);
+                if (item.targetOwnerNav) {
+                  setOwnerNav(item.targetOwnerNav === 'upload_pod' ? 'trips' : item.targetOwnerNav);
+                }
               }}
               onNavigate={setOwnerNav}
               onSwitchOwner={isActualAdmin ? (uid) => setPreviewOwnerUid(uid) : undefined}
@@ -646,9 +658,8 @@ export function App() {
                     if (target === 'trips') setOwnerTripsFilter(filter);
                     setOwnerNav(target);
                   }}
-                  onOpenTrip={(trip) => {
-                    setOwnerUploadTripId(trip.id);
-                    setOwnerNav(trip.unloadedAt && !trip.adminConfirmedPhysicalPod ? 'upload_pod' : 'trips');
+                  onOpenTrip={() => {
+                    setOwnerNav('trips');
                   }}
                 />
               )}
@@ -656,12 +667,9 @@ export function App() {
               {ownerNav === 'trips' && (
                 <OwnerTripsView
                   trips={ownerTrips}
+                  pods={ownerPods}
                   initialFilter={ownerTripsFilter}
                   isPreviewMode={isActualAdmin}
-                  onGoUploadPod={(tid) => {
-                    setOwnerUploadTripId(tid);
-                    setOwnerNav('upload_pod');
-                  }}
                   onRefresh={loadLiveData}
                   onToast={showToast}
                 />
@@ -669,13 +677,8 @@ export function App() {
 
               {ownerNav === 'upload_pod' && (
                 <OwnerUploadPodView
-                  ownerUid={targetOwnerUid}
                   trips={ownerTrips}
                   pods={ownerPods}
-                  initialTripId={ownerUploadTripId}
-                  isPreviewMode={isActualAdmin}
-                  onRefresh={loadLiveData}
-                  onToast={showToast}
                 />
               )}
 
@@ -706,7 +709,9 @@ export function App() {
                   onMarkAllRead={handleMarkAllRead}
                   onNotificationClick={(item) => {
                     markSingleRead(item.id);
-                    if (item.targetOwnerNav) setOwnerNav(item.targetOwnerNav);
+                    if (item.targetOwnerNav) {
+                      setOwnerNav(item.targetOwnerNav === 'upload_pod' ? 'trips' : item.targetOwnerNav);
+                    }
                   }}
                   onToast={showToast}
                 />

@@ -395,3 +395,13 @@ export const onPaymentCreated = onDocumentCreated(
     await writeNotificationAndPush(draft);
   }
 );
+
+// Driver Link-Based POD Submission & Meta WhatsApp Business Cloud API
+export {
+  createDriverPodLink,
+  revokeDriverPodLink,
+  getDriverPodTrip,
+  submitDriverPod,
+  driverPodWhatsAppWebhook,
+} from './driverPodFunctions';
+

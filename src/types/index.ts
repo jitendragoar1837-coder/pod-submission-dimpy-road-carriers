@@ -58,6 +58,15 @@ export interface FirestoreTrip {
   adminConfirmedAt?: Timestamp | null;
   createdAt?: Timestamp | null;
   updatedAt?: Timestamp | null;
+  // Driver link digital submission metadata (separate from immutable physical POD confirmation)
+  podSubmissionStatus?: 'Submitted';
+  podSubmittedBy?: 'Driver' | 'Staff' | 'Owner';
+  podSubmittedAt?: Timestamp | null;
+  podSubmissionChannel?: string;
+  hasDocketPhoto?: boolean;
+  whatsappDeliveryStatus?: 'sent' | 'delivered' | 'read' | 'failed' | 'retry_pending';
+  whatsappDeliveryMode?: 'freeform_image' | 'template_image';
+  whatsappLastErrorCode?: number | null;
 }
 
 export interface FirestorePod {

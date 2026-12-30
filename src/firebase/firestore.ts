@@ -9,10 +9,12 @@ import {
   query,
   where,
   limit,
+  onSnapshot,
   deleteField,
   serverTimestamp,
   type Timestamp,
   type DocumentData,
+  type Unsubscribe,
 } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import {
@@ -326,6 +328,32 @@ function mapTrip(id: string, d: DocumentData): FirestoreTrip {
     adminConfirmedAt: d.adminConfirmedAt ?? null,
     createdAt: d.createdAt ?? null,
     updatedAt: d.updatedAt ?? null,
+    podSubmissionStatus: d.podSubmissionStatus === 'Submitted' ? 'Submitted' : undefined,
+    podSubmittedBy:
+      d.podSubmittedBy === 'Driver' ||
+      d.podSubmittedBy === 'Staff' ||
+      d.podSubmittedBy === 'Owner'
+        ? d.podSubmittedBy
+        : undefined,
+    podSubmittedAt: d.podSubmittedAt ?? null,
+    podSubmissionChannel:
+      typeof d.podSubmissionChannel === 'string' ? d.podSubmissionChannel : undefined,
+    hasDocketPhoto: Boolean(d.hasDocketPhoto),
+    whatsappDeliveryStatus:
+      d.whatsappDeliveryStatus === 'sent' ||
+      d.whatsappDeliveryStatus === 'delivered' ||
+      d.whatsappDeliveryStatus === 'read' ||
+      d.whatsappDeliveryStatus === 'failed' ||
+      d.whatsappDeliveryStatus === 'retry_pending'
+        ? d.whatsappDeliveryStatus
+        : undefined,
+    whatsappDeliveryMode:
+      d.whatsappDeliveryMode === 'freeform_image' ||
+      d.whatsappDeliveryMode === 'template_image'
+        ? d.whatsappDeliveryMode
+        : undefined,
+    whatsappLastErrorCode:
+      typeof d.whatsappLastErrorCode === 'number' ? d.whatsappLastErrorCode : null,
   };
 }
 
@@ -589,6 +617,27 @@ export async function listAllTrips(maxCount = 200): Promise<FirestoreTrip[]> {
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'trips');
   }
+}
+
+/** Real-time Admin listener so Driver link POD submissions appear automatically without manual refresh. */
+export function subscribeAllTrips(
+  onTrips: (trips: FirestoreTrip[]) => void,
+  onError?: (err: unknown) => void,
+  maxCount = 200
+): Unsubscribe {
+  const q = query(collection(db, 'trips'), limit(Math.min(Math.max(1, maxCount), 200)));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const mapped = snap.docs
+        .map((d) => mapTrip(d.id, d.data()))
+        .sort((a, b) => timestampToMillis(b.createdAt) - timestampToMillis(a.createdAt));
+      onTrips(mapped);
+    },
+    (err) => {
+      onError?.(err);
+    }
+  );
 }
 
 export async function listOwnerTrips(ownerUid: string, maxCount = 100): Promise<FirestoreTrip[]> {
