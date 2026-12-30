@@ -303,9 +303,9 @@ test('verifies Meta WhatsApp HMAC-SHA256 webhook signature', () => {
 
 test('normalizes share URLs safely and builds Docket caption', () => {
   const token = generateSecureToken();
-  const base = normalizeDriverAppBaseUrl('javascript:alert(1)', 'https://dmp-pod---dimpy-road-carrier.web.app');
-  assert.equal(base, 'https://dmp-pod---dimpy-road-carrier.web.app');
-  assert.equal(buildDriverShareUrl(base, token).startsWith('https://dmp-pod---dimpy-road-carrier.web.app/?driverPod='), true);
+  const base = normalizeDriverAppBaseUrl('javascript:alert(1)', 'https://drcpod.web.app');
+  assert.equal(base, 'https://drcpod.web.app');
+  assert.equal(buildDriverShareUrl(base, token).startsWith('https://drcpod.web.app/?driverPod='), true);
   const caption = buildWhatsAppPodCaption({
     side: 'Docket Photo',
     tripNumber: 'TRP-261230-1001',

@@ -37,8 +37,7 @@ import { extractMillis, INITIAL_ADMIN_UID } from './reminderLogic';
 
 const REGION = 'asia-south1';
 const DEFAULT_APP_BASE_URL =
-  process.env.DRIVER_POD_APP_BASE_URL ||
-  'https://dmp-pod---dimpy-road-carrier.web.app';
+  process.env.DRIVER_POD_APP_BASE_URL || 'https://drcpod.web.app';
 // Permanent company receiving WhatsApp number (separate from WHATSAPP_PHONE_NUMBER_ID sender).
 const DEFAULT_WHATSAPP_RECIPIENT_NUMBER = '919394001837';
 
@@ -122,22 +121,37 @@ function applyCors(req: Request, res: Response, allowPublicTokenRoute: boolean):
   return false;
 }
 
-async function verifyAdminBearer(req: Request): Promise<admin.auth.DecodedIdToken | null> {
+type AdminAuthResult =
+  | { ok: true; decoded: admin.auth.DecodedIdToken }
+  | { ok: false; status: 401 | 403; error: string };
+
+async function verifyAdminBearer(req: Request): Promise<AdminAuthResult> {
   const authHeader = req.headers.authorization;
   if (typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
-    return null;
+    return { ok: false, status: 401, error: 'Missing Admin authentication token.' };
   }
   const idToken = authHeader.slice('Bearer '.length).trim();
-  if (!idToken) return null;
-  try {
-    const decoded = await admin.auth().verifyIdToken(idToken, true);
-    if (decoded.uid !== INITIAL_ADMIN_UID) {
-      return null;
-    }
-    return decoded;
-  } catch {
-    return null;
+  if (!idToken) {
+    return { ok: false, status: 401, error: 'Empty Admin authentication token.' };
   }
+  let decoded: admin.auth.DecodedIdToken;
+  try {
+    decoded = await admin.auth().verifyIdToken(idToken, true);
+  } catch {
+    return {
+      ok: false,
+      status: 401,
+      error: 'Admin session expired or invalid. Please sign out and sign in again.',
+    };
+  }
+  if (decoded.uid !== INITIAL_ADMIN_UID) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Access denied. Only the authorized Admin account can manage driver links.',
+    };
+  }
+  return { ok: true, decoded };
 }
 
 function linkDocToRecord(data: FirebaseFirestore.DocumentData): DriverLinkRecord {
@@ -325,6 +339,7 @@ export const createDriverPodLink = onRequest(
   {
     region: REGION,
     memory: '256MiB',
+    invoker: 'public',
     cors: false,
     secrets: [WA_ACCESS_TOKEN_SECRET],
   },
@@ -335,11 +350,12 @@ export const createDriverPodLink = onRequest(
       return;
     }
 
-    const decoded = await verifyAdminBearer(req);
-    if (!decoded) {
-      res.status(403).json({ error: 'Admin authentication required.' });
+    const authResult = await verifyAdminBearer(req);
+    if (!authResult.ok) {
+      res.status(authResult.status).json({ error: authResult.error });
       return;
     }
+    const decoded = authResult.decoded;
 
     const body = (req.body || {}) as {
       tripId?: unknown;
@@ -373,7 +389,11 @@ export const createDriverPodLink = onRequest(
     const expiresAtMs = Date.now() + expiryDays * 24 * 60 * 60 * 1000;
     const expiresAt = admin.firestore.Timestamp.fromMillis(expiresAtMs);
 
-    const baseUrl = normalizeDriverAppBaseUrl(body.appBaseUrl, DEFAULT_APP_BASE_URL);
+    // Always mint links using the canonical server-configured domain (https://drcpod.web.app by default).
+    const baseUrl = normalizeDriverAppBaseUrl(
+      DEFAULT_APP_BASE_URL,
+      'https://drcpod.web.app'
+    );
     const shareUrl = buildDriverShareUrl(baseUrl, rawToken);
 
     await db.collection('driverPodLinks').doc(tripId).set({
@@ -420,7 +440,7 @@ export const createDriverPodLink = onRequest(
  * Admin-only: Immediately revokes the active driver POD upload link for a trip.
  */
 export const revokeDriverPodLink = onRequest(
-  { region: REGION, memory: '256MiB', cors: false },
+  { region: REGION, memory: '256MiB', invoker: 'public', cors: false },
   async (req, res) => {
     if (applyCors(req, res, false)) return;
     if (req.method !== 'POST') {
@@ -428,11 +448,12 @@ export const revokeDriverPodLink = onRequest(
       return;
     }
 
-    const decoded = await verifyAdminBearer(req);
-    if (!decoded) {
-      res.status(403).json({ error: 'Admin authentication required.' });
+    const authResult = await verifyAdminBearer(req);
+    if (!authResult.ok) {
+      res.status(authResult.status).json({ error: authResult.error });
       return;
     }
+    const decoded = authResult.decoded;
 
     const tripId = typeof req.body?.tripId === 'string' ? req.body.tripId.trim() : '';
     if (!tripId || !/^[a-zA-Z0-9_-]{1,128}$/.test(tripId)) {
@@ -466,6 +487,7 @@ export const getDriverPodTrip = onRequest(
   {
     region: REGION,
     memory: '256MiB',
+    invoker: 'public',
     cors: false,
     secrets: [WA_ACCESS_TOKEN_SECRET],
   },
@@ -574,6 +596,7 @@ export const submitDriverPod = onRequest(
     region: REGION,
     memory: '512MiB',
     timeoutSeconds: 60,
+    invoker: 'public',
     cors: false,
     secrets: [WA_ACCESS_TOKEN_SECRET],
   },
@@ -981,6 +1004,7 @@ export const driverPodWhatsAppWebhook = onRequest(
   {
     region: REGION,
     memory: '256MiB',
+    invoker: 'public',
     cors: false,
     secrets: [WA_WEBHOOK_VERIFY_TOKEN_SECRET, WA_APP_SECRET],
   },

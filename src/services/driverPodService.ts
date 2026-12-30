@@ -7,6 +7,8 @@ const FUNCTIONS_BASE_URL = (
   import.meta.env.VITE_FUNCTIONS_BASE_URL || DEFAULT_FUNCTIONS_BASE_URL
 ).replace(/\/+$/, '');
 
+const DRIVER_POD_APP_BASE_URL = 'https://drcpod.web.app';
+
 export const DRIVER_POD_MAX_BYTES = 5 * 1024 * 1024; // 5 MB (Meta WhatsApp Cloud API limit)
 
 export interface DriverPodLinkResponse {
@@ -121,7 +123,7 @@ export async function createDriverPodLink(
     throw new DriverPodApiError('Admin sign-in is required.', 'UNAUTHENTICATED', 401);
   }
   const idToken = await currentUser.getIdToken();
-  const appBaseUrl = window.location.origin;
+  const appBaseUrl = DRIVER_POD_APP_BASE_URL;
 
   let res: Response;
   try {
@@ -135,9 +137,17 @@ export async function createDriverPodLink(
     });
   } catch {
     throw new DriverPodApiError(
-      'Unable to reach the link generation server. Ensure Cloud Functions are deployed and try again.',
+      'Unable to reach the link generation server. Cloud Functions may not be deployed yet at asia-south1-dmp-pod---dimpy-road-carrier.cloudfunctions.net.',
       'NETWORK_ERROR',
       0
+    );
+  }
+
+  if (res.status === 404) {
+    throw new DriverPodApiError(
+      'Link generation endpoint (createDriverPodLink) was not found. Deploy Cloud Functions to asia-south1 and try again.',
+      'FUNCTION_NOT_DEPLOYED',
+      404
     );
   }
 
